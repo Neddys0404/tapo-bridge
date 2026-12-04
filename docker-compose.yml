@@ -1,0 +1,11 @@
+services:
+  tapo-bridge:
+    build: .
+    container_name: tapo-bridge
+    ports:
+      - "8081:8080"
+    environment:
+      RTSP_URL: "${RTSP_URL}"
+      RTSP_URL_SUB: "${RTSP_URL_SUB:-}"
+      API_KEY: "${API_KEY}"
+    restart: unless-stopped
