@@ -8,4 +8,7 @@ services:
       RTSP_URL: "${RTSP_URL}"
       RTSP_URL_SUB: "${RTSP_URL_SUB:-}"
       API_KEY: "${API_KEY}"
+      CAM_HOST: "${CAM_HOST}"
+      CAM_USER: "${CAM_USER}"
+      CAM_PASS: "${CAM_PASS}"
     restart: unless-stopped
