@@ -11,8 +11,7 @@ Auth: `X-API-Key` header or `?api_key=` query param (required on all routes).
 
 ```bash
 cp .env.example .env   # fill in RTSP_URL and API_KEY
-docker build -t tapo-bridge .
-docker run -d --name tapo-bridge -p 8081:8080 --env-file .env tapo-bridge
+docker compose up -d --build
 ```
 
 Note: enable a camera account first in the Tapo app (Camera Settings -> Advanced Tools -> Camera Account). RTSP URL format: `rtsp://user:pass@CAM_IP:554/stream1`.
