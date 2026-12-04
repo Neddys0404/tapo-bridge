@@ -1,7 +1,9 @@
 import os
 import subprocess
+import time
 
 import cv2
+from onvif import ONVIFCamera
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 
@@ -10,6 +12,9 @@ app = FastAPI(title="Tapo RTSP Bridge")
 RTSP_URL = os.environ["RTSP_URL"]
 RTSP_URL_SUB = os.environ.get("RTSP_URL_SUB", "")
 API_KEY = os.environ["API_KEY"]
+CAM_HOST = os.environ["CAM_HOST"]
+CAM_USER = os.environ["CAM_USER"]
+CAM_PASS = os.environ["CAM_PASS"]
 
 
 async def require_key(request: Request):
@@ -74,6 +79,43 @@ def stream(_: None = Depends(require_key)):
 
     return StreamingResponse(
         gen(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+
+def _ptz_client():
+    cam = ONVIFCamera(CAM_HOST, 2020, CAM_USER, CAM_PASS)
+    ptz = cam.create_ptz_service()
+    media = cam.create_media_service()
+    token = media.GetProfiles()[0].token
+    return ptz, token
+
+
+_PTZ_DIRS = {
+    "up":    {"x": 0.0, "y": 0.5},
+    "down":  {"x": 0.0, "y": -0.5},
+    "left":  {"x": -0.5, "y": 0.0},
+    "right": {"x": 0.5, "y": 0.0},
+}
+
+
+@app.post("/ptz")
+def ptz(direction: str, duration: float = 1.0, _: None = Depends(require_key)):
+    """Move the camera. direction: up|down|left|right. duration in seconds."""
+    if direction not in _PTZ_DIRS:
+        raise HTTPException(400, f"direction must be one of {list(_PTZ_DIRS)}")
+    ptz_svc, token = _ptz_client()
+
+    move = ptz_svc.create_type("ContinuousMove")
+    move.ProfileToken = token
+    move.Velocity = {"PanTilt": _PTZ_DIRS[direction], "Zoom": {"x": 0.0}}
+    ptz_svc.ContinuousMove(move)
+
+    time.sleep(duration)
+
+    stop = ptz_svc.create_type("Stop")
+    stop.ProfileToken = token
+    stop.PanTilt = True
+    ptz_svc.Stop(stop)
+    return {"status": "ok", "direction": direction, "duration": duration}
 
 
 @app.get("/", response_class=HTMLResponse)
